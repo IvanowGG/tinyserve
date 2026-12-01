@@ -23,6 +23,7 @@
   in every open tab; **CSS-only changes are hot-swapped** without a reload; tabs reconnect when the server restarts
 - **gzip/brotli** compression, **Range** requests (video seeking), correct MIME types, `Cache-Control: no-cache`
 - **SPA fallback**: `--spa` serves `index.html` for unknown routes without a file extension
+- **Markdown preview**: `.md` files open as rendered pages (tables, task lists, code) with live reload; `?raw` shows the source
 - **`--lan`**: binds `0.0.0.0`, prints your network URL and a **terminal QR code** to open it on a phone
 - **Safe by default**: no `..` traversal, no symlink escapes, no `:` tricks on Windows, hidden files (`.env`, `.git`) are not served unless `--hidden`
 - Colored request log, `--cors`, `--open`, `--no-listing`, `--no-reload`, `--no-gzip`
@@ -42,12 +43,12 @@ tinyserve dist --spa --lan
 `x86_64-unknown-linux-musl`, `x86_64-apple-darwin`, `aarch64-apple-darwin`, `x86_64-pc-windows-msvc`):
 
 ```bash
-curl -LO https://github.com/IvanowGG/tinyserve/releases/download/v1.0.0/tinyserve-v1.0.0-x86_64-unknown-linux-musl.tar.gz
-tar xzf tinyserve-v1.0.0-x86_64-unknown-linux-musl.tar.gz
-sudo mv tinyserve-v1.0.0-x86_64-unknown-linux-musl/tinyserve /usr/local/bin/
+curl -LO https://github.com/IvanowGG/tinyserve/releases/download/v1.1.0/tinyserve-v1.1.0-x86_64-unknown-linux-musl.tar.gz
+tar xzf tinyserve-v1.1.0-x86_64-unknown-linux-musl.tar.gz
+sudo mv tinyserve-v1.1.0-x86_64-unknown-linux-musl/tinyserve /usr/local/bin/
 ```
 
-On Windows, unzip `tinyserve-v1.0.0-x86_64-pc-windows-msvc.zip` and add the folder to `PATH`.
+On Windows, unzip `tinyserve-v1.1.0-x86_64-pc-windows-msvc.zip` and add the folder to `PATH`.
 
 **With cargo** (Rust 1.91+): `cargo install --git https://github.com/IvanowGG/tinyserve`
 
@@ -100,6 +101,10 @@ Changes inside hidden folders (`.git`), `node_modules`, `target` and editor temp
 |----------------------------|----------------|-------|
 | <img src="docs/screenshots/sorted.png" width="330"> | <img src="docs/screenshots/filter.png" width="330"> | <img src="docs/screenshots/mobile.png" width="150"> |
 
+| Rendered markdown (light) | Rendered markdown (dark) |
+|---------------------------|--------------------------|
+| <img src="docs/screenshots/markdown.png" width="420"> | <img src="docs/screenshots/markdown-dark.png" width="420"> |
+
 <img src="docs/screenshots/listing-dark.png" alt="tinyserve listing in dark mode" width="640">
 
 ## How it works
@@ -111,6 +116,7 @@ TcpListener (127.0.0.1 / 0.0.0.0, port fallback)
        └─ fallback: resolve(path)  (decode, reject .. / : / hidden, symlink check)
              ├─ folder/ → index.html (+script) │ listing.rs page │ 404
              ├─ *.html  → file + injected script
+             ├─ *.md    → rendered page for browsers (pulldown-cmark), raw otherwise
              ├─ file    → tower-http ServeFile (MIME, Range, ETag)
              └─ missing → SPA index.html │ styled 404
   layers: request log · Cache-Control: no-cache · gzip/br · CORS
@@ -139,7 +145,6 @@ cargo test
 ## Roadmap
 
 - [ ] HTTPS with a self-signed certificate (`--https`)
-- [ ] Markdown rendering for `.md` files
 - [ ] Proxy `/api` to a backend during development
 
 ## License

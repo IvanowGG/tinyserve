@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-01
+
+### Added
+
+- Markdown files opened in a browser are rendered (tables, task lists, code, both themes, live reload);
+  `?raw` or non-browser clients still get the file itself.
+
+### Fixed
+
+- Folder events from the watcher are ignored, so CSS-only changes hot-swap on macOS too.
+
 ## [1.0.0] - 2026-12-01
 
 ### Added
@@ -18,5 +29,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `--lan` with network URL and terminal QR code; port fallback; `--open`.
 - Release binaries for Linux (gnu, musl), macOS (x86_64, arm64) and Windows.
 
-[Unreleased]: https://github.com/IvanowGG/tinyserve/compare/v1.0.0...HEAD
+[Unreleased]: https://github.com/IvanowGG/tinyserve/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/IvanowGG/tinyserve/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/IvanowGG/tinyserve/releases/tag/v1.0.0
