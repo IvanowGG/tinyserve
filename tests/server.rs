@@ -166,3 +166,32 @@ async fn only_get_and_head() {
         .unwrap();
     assert_eq!(res.status(), StatusCode::OK);
 }
+
+#[tokio::test]
+async fn markdown_is_rendered_for_browsers_only() {
+    let dir = site();
+    let req = |uri: &str, accept: &str| {
+        Request::get(uri)
+            .header(header::ACCEPT, accept)
+            .body(Body::empty())
+            .unwrap()
+    };
+    let res = app(dir.path(), false, true)
+        .oneshot(req("/docs/guide.md", "text/html,application/xhtml+xml"))
+        .await
+        .unwrap();
+    let body =
+        String::from_utf8(res.into_body().collect().await.unwrap().to_bytes().to_vec()).unwrap();
+    assert!(body.contains("<h1>Guide</h1>"), "{body}");
+    assert!(body.contains("tinyserve live reload"));
+
+    let res = app(dir.path(), false, true)
+        .oneshot(req("/docs/guide.md?raw", "text/html"))
+        .await
+        .unwrap();
+    let body = res.into_body().collect().await.unwrap().to_bytes();
+    assert_eq!(&body[..], b"# Guide");
+
+    let (_, _, body) = get(app(dir.path(), false, true), "/docs/guide.md").await;
+    assert_eq!(body, "# Guide");
+}
