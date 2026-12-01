@@ -1,0 +1,59 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo fmt --all --check
+      - run: cargo clippy --all-targets -- -D warnings
+
+  test:
+    needs: lint
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo test --all-targets
+      - name: Smoke-test the server
+        shell: bash
+        run: |
+          cargo build --release
+          mkdir -p "$RUNNER_TEMP/site" && echo '<body>ok</body>' > "$RUNNER_TEMP/site/index.html"
+          ./target/release/tinyserve "$RUNNER_TEMP/site" --port 18080 --quiet &
+          SERVER=$!
+          for _ in $(seq 1 30); do curl -sf http://127.0.0.1:18080/ -o "$RUNNER_TEMP/page.html" && break; sleep 1; done
+          grep -q "tinyserve live reload" "$RUNNER_TEMP/page.html"
+          kill "$SERVER"
+
+  msrv:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: dtolnay/rust-toolchain@1.91
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo check --locked
