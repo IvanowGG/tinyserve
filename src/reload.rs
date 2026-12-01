@@ -63,6 +63,11 @@ pub fn spawn_watcher(
             )
         {
             for p in event.paths {
+                // Folder events (macOS FSEvents also reports the watched root itself) carry no
+                // page content; the file events inside them trigger the reload.
+                if p.is_dir() {
+                    continue;
+                }
                 if is_relevant(&p, &filter_root) {
                     let _ = raw_tx.send(p);
                 }
