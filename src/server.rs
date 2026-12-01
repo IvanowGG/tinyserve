@@ -78,6 +78,11 @@ fn root_name(root: &Path) -> String {
         .unwrap_or_else(|| "/".to_string())
 }
 
+fn is_markdown(p: &Path) -> bool {
+    p.extension()
+        .is_some_and(|e| e.eq_ignore_ascii_case("md") || e.eq_ignore_ascii_case("markdown"))
+}
+
 fn is_html(p: &Path) -> bool {
     p.extension()
         .is_some_and(|e| e.eq_ignore_ascii_case("html") || e.eq_ignore_ascii_case("htm"))
@@ -162,6 +167,31 @@ async fn serve(State(state): State<AppState>, req: Request) -> Response {
     if path.is_file() {
         if is_html(&path) {
             return html_file(&path, cfg.live_reload).await;
+        }
+        // Markdown opened in a browser is rendered; `?raw` (or non-browser clients) get the file.
+        let wants_html = req
+            .headers()
+            .get(header::ACCEPT)
+            .and_then(|v| v.to_str().ok())
+            .is_some_and(|v| v.contains("text/html"));
+        let raw =
+            query_param(req.uri().query(), "raw").is_some() || req.uri().query() == Some("raw");
+        if is_markdown(&path)
+            && wants_html
+            && !raw
+            && let Ok(source) = tokio::fs::read_to_string(&path).await
+        {
+            let name = path
+                .file_name()
+                .map(|n| n.to_string_lossy().into_owned())
+                .unwrap_or_default();
+            let page = listing::markdown_page(&url_path, &name, &source);
+            let page = if cfg.live_reload {
+                reload::inject(&page)
+            } else {
+                page
+            };
+            return Html(page).into_response();
         }
         return match ServeFile::new(&path).oneshot(req).await {
             Ok(res) => res.map(Body::new).into_response(),

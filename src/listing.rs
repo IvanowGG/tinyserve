@@ -308,6 +308,40 @@ pub fn render(
     )
 }
 
+const MARKDOWN_STYLE: &str = r#"
+.md{padding:28px 36px;line-height:1.7}.md h1,.md h2,.md h3{line-height:1.25;letter-spacing:-.01em}.md h1{margin-top:0}
+.md a{color:var(--accent)}.md code{font:13px/1.5 ui-monospace,Consolas,monospace;background:var(--hover);padding:2px 5px;border-radius:6px}
+.md pre{background:var(--hover);padding:14px 16px;border-radius:10px;overflow:auto}.md pre code{padding:0;background:none}
+.md blockquote{margin:0;padding:2px 16px;border-left:3px solid var(--line);color:var(--muted)}
+.md table{border-collapse:collapse}.md td,.md th{border:1px solid var(--line);padding:6px 10px;text-transform:none;letter-spacing:0;font-size:14px}
+.md img{max-width:100%}.md pre{line-height:1.5}.md tr:last-child td{border-bottom:1px solid var(--line)}
+.md li:has(>input[type=checkbox]){list-style:none;margin-left:-1.2em}
+.md input[type=checkbox]{width:auto;padding:0;margin:0 8px 0 0;box-shadow:none;vertical-align:middle;accent-color:var(--accent)}.raw{font-size:13px;color:var(--muted);text-decoration:none}.raw:hover{color:var(--accent)}
+@media (max-width:640px){.md{padding:20px 18px}}
+"#;
+
+/// Renders a markdown file as a styled page with a link to the raw source.
+pub fn markdown_page(url_path: &str, file_name: &str, source: &str) -> String {
+    use pulldown_cmark::{Options, Parser, html};
+    let mut body = String::new();
+    let opts = Options::ENABLE_TABLES | Options::ENABLE_STRIKETHROUGH | Options::ENABLE_TASKLISTS;
+    html::push_html(&mut body, Parser::new_ext(source, opts));
+    let dir = url_path.rsplit_once('/').map(|(d, _)| d).unwrap_or("");
+    format!(
+        r#"<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{name} · tinyserve</title><style>{STYLE}{MARKDOWN_STYLE}</style></head><body><main>
+<header><div class="crumbs"><a href="{dir}/">← {dir_label}</a></div><a class="raw" href="?raw">view source</a></header>
+<article class="card md">{body}</article></main></body></html>"#,
+        name = escape(file_name),
+        dir = escape(dir),
+        dir_label = if dir.is_empty() {
+            "/".to_string()
+        } else {
+            escape(&percent_encoding::percent_decode_str(dir).decode_utf8_lossy())
+        },
+    )
+}
+
 /// A friendly 404 page.
 pub fn not_found(path: &str) -> String {
     format!(
@@ -377,6 +411,28 @@ mod tests {
         assert!(html.contains(r#"href="?sort=size&amp;order=desc">Size ↑"#));
         assert!(html.contains("This folder is empty."));
         assert!(!html.contains(r#"href="../""#));
+    }
+
+    #[test]
+    fn markdown_pages() {
+        let html = markdown_page(
+            "/docs/guide.md",
+            "guide.md",
+            "# Guide
+
+- [x] done
+
+| a | b |
+|---|---|
+| 1 | 2 |
+
+<script>x</script>",
+        );
+        assert!(html.contains("<h1>Guide</h1>"));
+        assert!(html.contains("<table>"));
+        assert!(html.contains(r#"type="checkbox""#));
+        assert!(html.contains(r#"href="/docs/""#));
+        assert!(html.contains("view source"));
     }
 
     #[test]
