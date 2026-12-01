@@ -14,10 +14,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Markdown files opened in a browser are rendered (tables, task lists, code, both themes, live reload);
   `?raw` or non-browser clients still get the file itself.
 
-### Fixed
-
-- Folder events from the watcher are ignored, so CSS-only changes hot-swap on macOS too.
-
 ## [1.0.0] - 2026-12-01
 
 ### Added
